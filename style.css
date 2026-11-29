@@ -807,6 +807,38 @@ footer {
 }
 .cart-head h3 { font-family: var(--font-display); font-size: 1.3rem; }
 .cart-close { background: none; border: none; font-size: 1.4rem; color: var(--ink); }
+/* Free-shipping progress stays above the scrollable cart items. */
+.cart-shipping-progress {
+  flex-shrink: 0;
+  padding: 14px 24px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.cart-shipping-message {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.cart-shipping-track {
+  display: block;
+  width: 100%;
+  height: 9px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: #e9e5df;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--hot);
+  overflow: hidden;
+}
+.cart-shipping-track::-webkit-progress-bar { background: #e9e5df; }
+.cart-shipping-track::-webkit-progress-value { background: var(--hot); }
+.cart-shipping-track::-moz-progress-bar { background: var(--hot); }
+.cart-shipping-progress.is-qualified .cart-shipping-track { color: var(--lime); }
+.cart-shipping-progress.is-qualified .cart-shipping-track::-webkit-progress-value { background: var(--lime); }
+.cart-shipping-progress.is-qualified .cart-shipping-track::-moz-progress-bar { background: var(--lime); }
 .cart-items { flex: 1; overflow-y: auto; padding: 12px 24px; }
 .cart-line {
   display: flex;
