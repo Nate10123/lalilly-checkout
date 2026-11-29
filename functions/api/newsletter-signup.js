@@ -53,8 +53,7 @@ export async function onRequestPost(context) {
       return json({ ok: true });
     }
 
-    const errBody = await res.json().catch(() => ({}));
-    return json({ error: errBody.message || 'Could not sign up right now.' }, 502);
+    return json({ error: 'Could not sign up right now. Please try again later.' }, 502);
   } catch (err) {
     return json({ error: 'Could not reach the newsletter service. Try again in a moment.' }, 502);
   }
