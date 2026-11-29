@@ -19,16 +19,18 @@ Object.assign(PRODUCTS, EXTRA_PRODUCTS);
 const FREE_SHIPPING_THRESHOLD_CENTS = 9000;
 const STANDARD_SHIPPING_CENTS = 499;
 
+// Only explicitly authored cart-validation messages may reach a customer.
+class CartValidationError extends Error {}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   // Stripe's SDK defaults to a Node-only HTTP client. On Cloudflare's edge
   // runtime we have to explicitly tell it to use fetch() instead.
-  const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-    httpClient: Stripe.createFetchHttpClient(),
-  });
-
   try {
+    const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
+      httpClient: Stripe.createFetchHttpClient(),
+    });
     const { cart } = await request.json();
 
     if (!Array.isArray(cart) || cart.length === 0) {
@@ -42,7 +44,7 @@ export async function onRequestPost(context) {
     // list and OUR product definitions, never the browser's.
     const normalizedCart = cart.map((item) => {
       const product = PRODUCTS[item.id];
-      if (!product) throw new Error('Unknown product: ' + item.id);
+      if (!product) throw new CartValidationError('An item in your cart is no longer available.');
       const qty = Math.max(1, Math.min(50, parseInt(item.qty, 10) || 1));
 
       // Belt-and-suspenders: block any product that has no fulfillable
@@ -54,14 +56,14 @@ export async function onRequestPost(context) {
         !product.printfulVariantId &&
         !product.printifyVariantId
       ) {
-        throw new Error(`"${product.name}" isn't available for purchase yet.`);
+        throw new CartValidationError(`"${product.name}" isn't available for purchase yet.`);
       }
 
       const needsColor = hasColors(product);
       const needsSize = hasSizes(product);
 
       if (needsColor && (!item.color || !product.colors.includes(item.color))) {
-        throw new Error(`Please choose a color for "${product.name}".`);
+        throw new CartValidationError(`Please choose a color for "${product.name}".`);
       }
 
       if (needsSize) {
@@ -69,7 +71,7 @@ export async function onRequestPost(context) {
           ? Object.keys(product.variantsByColor[item.color] || {})
           : Object.keys(product.sizes || {});
         if (!item.size || !validSizes.includes(item.size)) {
-          throw new Error(`Please choose a size for "${product.name}".`);
+          throw new CartValidationError(`Please choose a size for "${product.name}".`);
         }
       }
 
@@ -181,10 +183,15 @@ export async function onRequestPost(context) {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    console.error(err);
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: err.statusCode === 409 ? 409 : 500,
-      headers: { 'Content-Type': 'application/json' },
+    const validation = err instanceof CartValidationError;
+    const conflict = err?.statusCode === 409;
+    if (!validation) console.error('Checkout session creation failed.');
+    const message = validation ? err.message : conflict
+      ? 'An item in your cart is no longer available in the selected option. Please check your cart.'
+      : 'Could not start checkout. Please try again or contact support.';
+    return new Response(JSON.stringify({ error: message }), {
+      status: validation ? 400 : conflict ? 409 : 500,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
   }
 }
