@@ -6,9 +6,16 @@ const PRIMARY_ORIGIN = `https://${PRIMARY_HOST}`;
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  // The Pages static output is the repository root. Keep server deployment material private.
-  if (/^\/(deploy|docs|tests|scripts)(\/|$)/.test(url.pathname) || /^\/\.(env|dev\.vars)(\.|$)/.test(url.pathname)) {
-    return new Response('Not found', { status: 404 });
+  // The Pages static output is the repository root. Keep internal material
+  // private even if an accidental static artifact is included in a build.
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); }
+  catch { return new Response('Bad request', { status: 400, headers: { 'Cache-Control': 'no-store' } }); }
+  const segments = pathname.split('/');
+  if (segments.some(part => part.startsWith('.') && part !== '.well-known') ||
+      /^\/(?:deploy|docs|tests|scripts|functions|node_modules)(?:\/|$)/i.test(pathname) ||
+      /^\/(?:wrangler\.toml|package(?:-lock)?\.json|README\.md|_headers|_routes\.json|fix-poster-prices\.sh)(?:\/|$)/i.test(pathname)) {
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
 
   // Keep a single, permanent public origin so Google does not split ranking
