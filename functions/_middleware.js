@@ -46,8 +46,10 @@ export async function onRequest(context) {
   // each page's inline renderer runs and reads PRODUCTS.
   const storeScript = '<script src="store.js"></script>';
   if (html.includes(storeScript) && !html.includes('product-extra.js')) {
-    html = html.replace(storeScript, `<script src="store.js?v=20261107-product-tags"></script>\n<script src="product-extra.js?v=20261027-sage-bg"></script>`);
+    html = html.replace(storeScript, `<script src="store.js?v=20261129-shipping-progress"></script>\n<script src="product-extra.js?v=20261027-sage-bg"></script>`);
   }
+
+  html = html.replace('href="style.css"', 'href="style.css?v=20261129-shipping-progress"');
 
   const headers = new Headers(response.headers);
   headers.delete('content-length');
