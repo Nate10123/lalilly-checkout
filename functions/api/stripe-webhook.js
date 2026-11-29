@@ -35,8 +35,8 @@ export async function onRequestPost(context) {
       env.STRIPE_WEBHOOK_SECRET
     );
   } catch (err) {
-    console.error('Webhook signature verification failed:', err.message);
-    return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+    console.error('Webhook signature verification failed.');
+    return new Response('Invalid webhook signature', { status: 400 });
   }
 
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(stripeEvent.type)) {
@@ -158,8 +158,8 @@ export async function onRequestPost(context) {
         orderRefs.push({ provider: 'printful', id: result.id, supplierStatus: result.status });
         if (env.ORDERS) await env.ORDERS.put(`session:${session.id}`, JSON.stringify(orderRefs));
       } catch (err) {
-        console.error('Printful order failed:', err.message);
-        errors.push(err.message);
+        console.error('Printful order failed.');
+        errors.push('Printful order failed.');
       }
     }
 
@@ -173,8 +173,8 @@ export async function onRequestPost(context) {
         orderRefs.push({ provider: 'printify', id: String(pfyData.id) });
         if (env.ORDERS) await env.ORDERS.put(`session:${session.id}`, JSON.stringify(orderRefs));
       } catch (err) {
-        console.error('Printify order failed:', err.message);
-        errors.push(err.message);
+        console.error('Printify order failed.');
+        errors.push('Printify order failed.');
       }
     }
 
@@ -218,7 +218,7 @@ export async function onRequestPost(context) {
 
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   } catch (err) {
-    console.error('Fulfillment error:', err.message);
+    console.error('Fulfillment error.');
     return new Response(JSON.stringify({ error: 'Fulfillment requires attention.' }), { status: 503 });
   }
 }
